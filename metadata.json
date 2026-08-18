@@ -1,0 +1,6 @@
+{
+  "name": "TeraBox Video Resolver & Player",
+  "description": "Resolve public TeraBox links and stream videos with high-definition HLS playback, video metadata, and instant download tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

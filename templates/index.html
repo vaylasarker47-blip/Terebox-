@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TeraBox Video Resolver & Player</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- HLS.js for HLS video playback -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="logo-area">
+          <div class="logo-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </div>
+          <div class="logo-text">
+            <h1>TeraBox <span>Stream</span></h1>
+            <p>Fast Video Resolver & Web Player</p>
+          </div>
+        </div>
+        <div class="header-badge">
+          <span class="badge-dot"></span>
+          <span>Resolver Active</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Input Card -->
+      <section class="card input-card" id="inputSection">
+        <div class="input-header">
+          <h2>Enter Public TeraBox Video URL</h2>
+          <p>Paste any public TeraBox link to stream or retrieve authorized media.</p>
+        </div>
+
+        <form id="resolveForm" class="resolve-form">
+          <div class="input-wrapper">
+            <input 
+              type="url" 
+              id="teraboxUrl" 
+              placeholder="https://terabox.com/s/1... or https://1024tera.com/s/..." 
+              required
+              autocomplete="off"
+            >
+            <div class="input-actions">
+              <button type="button" id="pasteBtn" class="btn btn-secondary" title="Paste from clipboard">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                  <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                </svg>
+                <span>Paste</span>
+              </button>
+              <button type="button" id="clearBtn" class="btn btn-ghost" title="Clear input" style="display: none;">
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <button type="submit" id="submitBtn" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Resolve Video</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Quick Samples -->
+        <div class="quick-samples">
+          <span class="sample-label">Examples:</span>
+          <button type="button" class="sample-chip" data-url="https://terabox.app/s/1BOOMEX_DEMO_SAMPLE">Demo Link 1</button>
+          <button type="button" class="sample-chip" data-url="https://1024tera.com/s/1NATURE_STREAM_4K">Demo Link 2</button>
+        </div>
+      </section>
+
+      <!-- Loading State -->
+      <div id="loadingState" class="card loading-card" style="display: none;">
+        <div class="spinner-container">
+          <div class="spinner"></div>
+        </div>
+        <h3 id="loadingStageTitle">Authorizing Session...</h3>
+        <p id="loadingStageDesc">Fetching fresh request token from resolver endpoint</p>
+        <div class="progress-steps">
+          <div class="step active" id="step1">1. Token</div>
+          <div class="step" id="step2">2. Parsing</div>
+          <div class="step" id="step3">3. Stream</div>
+        </div>
+      </div>
+
+      <!-- Error Card -->
+      <div id="errorCard" class="card error-card" style="display: none;">
+        <div class="error-icon">⚠️</div>
+        <div class="error-body">
+          <h3 id="errorTitle">Resolution Failed</h3>
+          <p id="errorMessage">An unexpected error occurred.</p>
+        </div>
+        <button type="button" id="errorDismissBtn" class="btn btn-secondary btn-sm">Try Again</button>
+      </div>
+
+      <!-- Result Section (Player + Video Info Card) -->
+      <section id="resultSection" class="result-section" style="display: none;">
+        <!-- Player Card -->
+        <div class="card player-card">
+          <div class="player-wrapper">
+            <video id="videoPlayer" controls playsinline preload="metadata">
+              Your browser does not support HTML5 video.
+            </video>
+            <div id="playerFallbackAlert" class="player-fallback" style="display: none;">
+              <p>This video stream is not supported by this browser.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Video Info Card -->
+        <div class="card info-card">
+          <div class="info-header">
+            <div class="info-meta">
+              <span class="format-badge" id="videoFormat">MP4</span>
+              <span class="hls-badge" id="videoHlsBadge">HLS Stream</span>
+              <span class="quality-badge" id="videoQuality">HD</span>
+            </div>
+            <h2 id="videoTitle" class="video-title">Video Title</h2>
+            <div class="author-row">
+              <span class="author-icon">👤</span>
+              <span id="videoAuthor" class="video-author">TeraBox Contributor</span>
+            </div>
+          </div>
+
+          <div class="info-details-grid">
+            <div class="detail-item">
+              <span class="detail-label">Stream Status</span>
+              <span class="detail-value text-success" id="streamStatus">Ready for playback</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Estimated Size</span>
+              <span class="detail-value" id="videoSize">--</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Protocol</span>
+              <span class="detail-value" id="streamProtocol">HLS / M3U8</span>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <button type="button" id="playBtn" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Play Video</span>
+            </button>
+
+            <a id="downloadBtn" class="btn btn-success" href="#" target="_blank" rel="noopener noreferrer" style="display: none;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download Video</span>
+            </a>
+
+            <button type="button" id="resolveAnotherBtn" class="btn btn-secondary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <polyline points="23 20 23 14 17 14"></polyline>
+                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path>
+              </svg>
+              <span>Download Another Media</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>TeraBox Stream Resolver • Works exclusively with authorized and public content</p>
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
